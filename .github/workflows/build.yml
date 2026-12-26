@@ -63,7 +63,12 @@ jobs:
           npx --yes @tauri-apps/cli@2 icon src-tauri/icons/icon.png
       - name: Compilar APK
         working-directory: app
-        run: npx --yes @tauri-apps/cli@2 android build --apk --target aarch64
+        run: |
+          for i in 1 2 3 4; do
+            npx --yes @tauri-apps/cli@2 android build --apk --target aarch64 && exit 0
+            echo "Intento $i falló, reintentando en 60s..."; sleep 60
+          done
+          exit 1
       - name: Firmar APK con clave fija
         working-directory: app
         run: |
