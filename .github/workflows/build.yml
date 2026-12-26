@@ -22,5 +22,5 @@ jobs:
         working-directory: src
       - uses: actions/upload-artifact@v4
         with:
-          name: ProyectAR-apk
+          name: ProyectAR-apk-${{ github.run_number }}
           path: src/app/build/outputs/apk/debug/*.apk
