@@ -59,14 +59,15 @@ jobs:
       - name: Preparar proyecto Android e íconos
         working-directory: app
         run: |
+          npm install
           npx --yes @tauri-apps/cli@2 android init
           npx --yes @tauri-apps/cli@2 icon src-tauri/icons/icon.png
       - name: Compilar APK
         working-directory: app
         run: |
-          for i in 1 2 3 4; do
+          for i in 1 2 3; do
             npx --yes @tauri-apps/cli@2 android build --apk --target aarch64 && exit 0
-            echo "Intento $i falló, reintentando en 60s..."; sleep 60
+            echo "Intento $i falló, reintentando en 30s..."; sleep 30
           done
           exit 1
       - name: Firmar APK con clave fija
