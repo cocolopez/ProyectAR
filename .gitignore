@@ -1,0 +1,10 @@
+
+node_modules/
+
+target/
+
+instalador/src-tauri/payload/setup.exe
+
+src-tauri/gen/
+
+instalador/src-tauri/gen/

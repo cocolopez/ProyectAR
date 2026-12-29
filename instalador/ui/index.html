@@ -1,0 +1,98 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Instalar ProyectAR</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:transparent;overflow:hidden;user-select:none;cursor:default}
+body{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;color:#eef0ff;padding:14px}
+.win{position:relative;height:100%;border-radius:28px;overflow:hidden;background:#0d0e22;border:1px solid #ffffff1c;box-shadow:0 6px 14px #0007;display:grid;grid-template-columns:1fr 344px;animation:in .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes in{from{opacity:0;transform:scale(.95) translateY(10px)}}
+.glow{position:absolute;border-radius:50%;filter:blur(70px);pointer-events:none;animation:float 11s ease-in-out infinite alternate}
+.g1{width:420px;height:420px;background:#4f46e5;left:-140px;top:-190px;opacity:.75}
+.g2{width:340px;height:340px;background:#0d9488;right:-90px;bottom:-170px;opacity:.8}
+@keyframes float{to{transform:translate(60px,35px) scale(1.12)}}
+.drag{position:absolute;inset:0 0 auto 0;height:52px;z-index:2}
+.ctl{position:absolute;top:14px;right:16px;z-index:3;display:flex;gap:4px}
+.ctl button{width:30px;height:30px;border:0;border-radius:10px;background:none;color:#aeb2d8;font-size:15px;cursor:pointer}
+.ctl button:hover{background:#ffffff18;color:#fff}.ctl button:disabled{opacity:.25;pointer-events:none}
+.left{position:relative;padding:42px 20px 36px 44px;display:flex;flex-direction:column}
+.logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#6366f1,#0d9488);box-shadow:0 10px 30px #4f46e580}
+h1{margin-top:auto;font-size:46px;line-height:1.02;letter-spacing:-1.6px;font-weight:700}
+h1 span{background:linear-gradient(90deg,#a5b4fc,#2dd4bf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin-top:14px;color:#b4b8dc;font-size:14.5px;line-height:1.5;min-height:44px;max-width:330px}
+.act{margin-top:24px;display:flex;align-items:center;gap:20px;min-height:52px}
+.go{position:relative;overflow:hidden;border:0;border-radius:999px;padding:15px 34px;font:600 15px inherit;font-family:inherit;color:#0d0e22;background:#fff;cursor:pointer;transition:transform .15s,box-shadow .2s}
+.go:hover{transform:translateY(-2px);box-shadow:0 10px 30px #2dd4bf55}.go:active{transform:none}
+.go:disabled{background:#ffffff1f;color:#cfd2f0;pointer-events:none}
+.go:focus-visible,.sw input:focus-visible+i{outline:2px solid #2dd4bf;outline-offset:3px}
+.sw{display:flex;align-items:center;gap:10px;font-size:13px;color:#b4b8dc;cursor:pointer}
+.sw input{position:absolute;opacity:0}.sw i{width:36px;height:20px;border-radius:99px;background:#ffffff26;position:relative;transition:background .2s}
+.sw i::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s}
+.sw input:checked+i{background:#0d9488}.sw input:checked+i::after{left:19px}
+.ver{position:absolute;left:44px;bottom:12px;font-size:11px;color:#767aa6}
+.right{position:relative;display:grid;place-items:center;padding-right:26px}
+.card{width:100%;background:#ffffff10;border:1px solid #ffffff1f;border-radius:24px;padding:22px;backdrop-filter:blur(20px);box-shadow:0 24px 50px #0006;transform:rotate(2deg);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.run .card,.ok .card{transform:none}
+.ch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.ch b{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#a5b4fc}.ch em{font-style:normal;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:9px;background:#ffffff1a;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#6366f1,#2dd4bf)}
+.run .bar i{background-size:200% 100%;animation:shine 1.2s linear infinite}@keyframes shine{to{background-position:-200% 0}}
+.it{display:flex;align-items:center;gap:12px;background:#ffffff0d;border-radius:15px;padding:13px 14px;margin-top:8px;font-size:13.5px;transition:opacity .3s,background .3s}
+.bx{width:22px;height:22px;flex:none;border-radius:7px;border:1.5px solid #ffffff55;display:grid;place-items:center;transition:background .25s,border-color .25s}
+.bx svg{width:15px;height:15px;fill:none;stroke:#0d0e22;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .4s .1s}
+.it.now{background:#ffffff1c}.it.now .bx{border-color:#2dd4bf;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.it.done .bx{background:#2dd4bf;border-color:#2dd4bf}.it.done .bx svg{stroke-dashoffset:0}.it.done span:last-child{opacity:.55;text-decoration:line-through}
+.bit{position:absolute;width:8px;height:14px;border-radius:3px;pointer-events:none;animation:pop 1.3s cubic-bezier(.15,.7,.4,1) forwards}
+@keyframes pop{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main class="win" id="win">
+ <div class="glow g1"></div><div class="glow g2"></div>
+ <div class="drag" data-tauri-drag-region></div>
+ <div class="ctl"><button id="min" aria-label="Minimizar">–</button><button id="x" aria-label="Cerrar">✕</button></div>
+ <section class="left">
+  <svg class="logo" viewBox="0 0 108 108"><path fill="#fff" d="M52,38h24v5H52z M52,51h24v5H52z M36,64h40v5H36z"/><path stroke="#2DD4BF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M35,46l4.5,4.5l8,-9.5"/></svg>
+  <h1 id="h">Tus proyectos,<br><span>en orden.</span></h1>
+  <p class="sub" id="sub">ProyectAR se instala solo para tu usuario, sin pedir permisos de administrador.</p>
+  <div class="act"><button class="go" id="go">Instalar</button><label class="sw" id="opt"><input type="checkbox" id="desk" checked><i></i>Acceso en el escritorio</label></div>
+  <div class="ver" id="ver"></div>
+ </section>
+ <section class="right"><div class="card">
+  <div class="ch"><b>Instalación</b><em id="pct">0%</em></div><div class="bar"><i id="bar"></i></div>
+  <div class="it"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Preparar los archivos</span></div>
+  <div class="it"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Copiar la aplicación</span></div>
+  <div class="it"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Crear accesos directos</span></div>
+  <div class="it"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Dejar todo listo</span></div>
+ </div></section>
+</main>
+<script>
+const T=window.__TAURI__,$=s=>document.querySelector(s),items=[...document.querySelectorAll('.it')];
+const inv=T?T.core.invoke:(c=>new Promise(r=>setTimeout(()=>r(c=='version'?'1.0.0':null),c=='install'?3500:0)));
+const win=T&&T.window.getCurrentWindow();
+let busy=false,done=false,pct=0,timer;
+const paint=()=>{$('#pct').textContent=Math.round(pct)+'%';$('#bar').style.width=pct+'%';
+ const n=Math.min(items.length,Math.floor(pct/100*items.length));
+ items.forEach((e,i)=>{e.classList.toggle('done',i<n);e.classList.toggle('now',busy&&i==n)})};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ for(let i=0;i<60;i++){const b=document.createElement('i');b.className='bit';
+  b.style.cssText=`left:620px;top:240px;background:${['#a5b4fc','#2dd4bf','#fff','#6366f1'][i%4]};--x:${(Math.random()-.5)*520}px;--y:${(Math.random()-.55)*420}px;--r:${Math.random()*720}deg`;
+  $('#win').append(b);setTimeout(()=>b.remove(),1400)}}
+$('#go').onclick=async()=>{
+ if(done){try{await inv('launch')}catch(e){$('#sub').textContent='No se pudo abrir: '+e}return}
+ busy=true;pct=2;$('#win').classList.add('run');$('#x').disabled=true;$('#go').disabled=true;$('#go').textContent='Instalando…';$('#opt').hidden=true;
+ $('#sub').textContent='Unos segundos y está. No cierres la ventana.';
+ // NSIS en modo silencioso no informa avance: la barra es estimada y solo llega a 100 al terminar de verdad.
+ timer=setInterval(()=>{pct+=(92-pct)*.035;paint()},100);paint();
+ try{await Promise.all([inv('install',{desktop:$('#desk').checked}),wait(2200)]);
+  clearInterval(timer);while(pct<100){pct=Math.min(100,pct+3);paint();await wait(25)}
+  busy=false;done=true;paint();$('#win').classList.replace('run','ok');confetti();
+  $('#h').innerHTML='Listo.<br><span>A crear.</span>';$('#sub').textContent='ProyectAR quedó instalado. También lo encontrás en el menú Inicio.';
+  $('#go').textContent='Abrir ProyectAR';
+ }catch(e){clearInterval(timer);busy=false;pct=0;paint();$('#win').classList.remove('run');
+  $('#h').innerHTML='Algo falló.<br><span>Probá otra vez.</span>';$('#sub').textContent=String(e);$('#go').textContent='Reintentar';$('#opt').hidden=false}
+ $('#go').disabled=false;$('#x').disabled=false};
+$('#x').onclick=()=>win?win.close():0;$('#min').onclick=()=>win?win.minimize():0;
+document.addEventListener('contextmenu',e=>e.preventDefault());
+inv('version').then(v=>$('#ver').textContent='Versión '+v);
+</script></body></html>
