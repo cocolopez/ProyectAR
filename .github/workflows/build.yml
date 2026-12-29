@@ -10,15 +10,15 @@ permissions:
   contents: write
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  preparar:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       # Funciona con pr.zip subido tal cual o con las carpetas ya descomprimidas.
       - name: Descomprimir pr.zip
-        shell: pwsh
-        run: if (Test-Path pr.zip) { Expand-Archive pr.zip -DestinationPath . -Force }
+        shell: bash
+        run: if [ -f pr.zip ]; then unzip -oq pr.zip -x ".github/*"; fi
 
       # El instalador con diseño propio se crea acá; no hace falta subirlo aparte.
       - name: Crear los archivos del instalador
@@ -303,6 +303,14 @@ jobs:
           git pull --rebase
           git push
 
+  windows:
+    needs: preparar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -341,4 +349,68 @@ jobs:
         with:
           name: ProyectAR-Windows
           path: salida/ProyectAR-Instalador.exe
+          if-no-files-found: error
+
+  android:
+    needs: preparar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Preparar proyecto Android
+        run: |
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          npm install
+          NDK_HOME="$ANDROID_NDK_LATEST_HOME" npx tauri android init --ci
+          npx tauri icon src-tauri/icons/icon.png
+
+      # Con el secreto ANDROID_KEYSTORE_PASSWORD firma con proyectar.jks.
+      # Sin el secreto genera un APK de prueba (debug), que también se instala.
+      - name: Compilar y firmar el APK
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          mkdir -p salida
+          apks=src-tauri/gen/android/app/build/outputs/apk
+          if [ -n "$KS_PASS" ] && [ -f proyectar.jks ]; then
+            npx tauri android build --apk --target aarch64 armv7
+            apk=$(find $apks -name '*release*.apk' | head -n1)
+            bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+            if [ -z "$KEY_ALIAS" ]; then
+              KEY_ALIAS=$(keytool -list -v -keystore proyectar.jks -storepass:env KS_PASS | sed -n 's/^Alias name: //p' | head -n1)
+            fi
+            export KEY_PASS="${KEY_PASS:-$KS_PASS}"
+            "$bt/zipalign" -f -p 4 "$apk" alineado.apk
+            "$bt/apksigner" sign --ks proyectar.jks --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out salida/ProyectAR.apk alineado.apk
+          else
+            echo "::warning::Falta el secreto ANDROID_KEYSTORE_PASSWORD: se genera un APK de prueba"
+            npx tauri android build --apk --debug --target aarch64 armv7
+            cp "$(find $apks -name '*debug*.apk' | head -n1)" salida/ProyectAR-prueba.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ProyectAR-Android
+          path: salida/*.apk
           if-no-files-found: error
