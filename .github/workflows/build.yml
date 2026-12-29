@@ -365,6 +365,13 @@ jobs:
   android:
     needs: preparar
     runs-on: ubuntu-latest
+    # APK liviano: se optimiza por tamaño.
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "true"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1"
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: z
+      CARGO_PROFILE_RELEASE_PANIC: abort
+      CARGO_PROFILE_RELEASE_STRIP: "true"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -381,7 +388,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi
+          targets: aarch64-linux-android
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -395,7 +402,7 @@ jobs:
           npx tauri icon src-tauri/icons/icon.png
 
       # Con el secreto ANDROID_KEYSTORE_PASSWORD firma con proyectar.jks.
-      # Sin el secreto genera un APK de prueba (debug), que también se instala.
+      # Sin el secreto firma con una clave temporal (APK de prueba).
       - name: Compilar y firmar el APK
         env:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -404,21 +411,26 @@ jobs:
         run: |
           mkdir -p salida
           apks=src-tauri/gen/android/app/build/outputs/apk
+          npx tauri android build --apk --target aarch64
+          apk=$(find $apks -name '*release*.apk' | head -n1)
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+          "$bt/zipalign" -f -p 4 "$apk" alineado.apk
           if [ -n "$KS_PASS" ] && [ -f proyectar.jks ]; then
-            npx tauri android build --apk --target aarch64 armv7
-            apk=$(find $apks -name '*release*.apk' | head -n1)
-            bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+            ks=proyectar.jks
+            out=salida/ProyectAR.apk
             if [ -z "$KEY_ALIAS" ]; then
-              KEY_ALIAS=$(keytool -list -v -keystore proyectar.jks -storepass:env KS_PASS | sed -n 's/^Alias name: //p' | head -n1)
+              KEY_ALIAS=$(keytool -list -v -keystore $ks -storepass:env KS_PASS | sed -n 's/^Alias name: //p' | head -n1)
             fi
-            export KEY_PASS="${KEY_PASS:-$KS_PASS}"
-            "$bt/zipalign" -f -p 4 "$apk" alineado.apk
-            "$bt/apksigner" sign --ks proyectar.jks --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out salida/ProyectAR.apk alineado.apk
           else
-            echo "::warning::Falta el secreto ANDROID_KEYSTORE_PASSWORD: se genera un APK de prueba"
-            npx tauri android build --apk --debug --target aarch64 armv7
-            cp "$(find $apks -name '*debug*.apk' | head -n1)" salida/ProyectAR-prueba.apk
+            echo "::warning::Falta el secreto ANDROID_KEYSTORE_PASSWORD: se firma con una clave temporal"
+            ks=temporal.jks
+            out=salida/ProyectAR-prueba.apk
+            export KS_PASS=temporal123 KEY_PASS=temporal123
+            KEY_ALIAS=temporal
+            keytool -genkeypair -keystore $ks -storepass:env KS_PASS -keypass:env KEY_PASS -alias $KEY_ALIAS -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Prueba"
           fi
+          export KEY_PASS="${KEY_PASS:-$KS_PASS}"
+          "$bt/apksigner" sign --ks $ks --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$out" alineado.apk
 
       - uses: actions/upload-artifact@v4
         with:
