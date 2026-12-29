@@ -1,0 +1,57 @@
+name: Instalador Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Funciona con pr.zip subido tal cual o con las carpetas ya descomprimidas.
+      - name: Descomprimir pr.zip
+        shell: pwsh
+        run: if (Test-Path pr.zip) { Expand-Archive pr.zip -DestinationPath . -Force }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            instalador/src-tauri
+
+      - name: Instalar Tauri CLI
+        run: npm install
+
+      - name: Compilar la app (instalador NSIS interno)
+        run: npx tauri build --bundles nsis
+
+      - name: Meter la app dentro del instalador
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          if (-not $setup) { throw "No se generó el instalador NSIS" }
+          Copy-Item $setup.FullName instalador/src-tauri/payload/setup.exe -Force
+
+      - name: Compilar el instalador con diseño propio
+        run: cargo build --release --manifest-path instalador/src-tauri/Cargo.toml
+
+      - name: Renombrar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force salida | Out-Null
+          Copy-Item instalador/src-tauri/target/release/proyectar-instalador.exe salida/ProyectAR-Instalador.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ProyectAR-Windows
+          path: salida/ProyectAR-Instalador.exe
+          if-no-files-found: error
